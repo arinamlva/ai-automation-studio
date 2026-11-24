@@ -24,7 +24,7 @@
   /* Russian is the default: hide the page until the Russian copy is applied, so English never flashes */
   (function(){var l='ru';try{l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('aas-lang')||'ru'}catch(e){}if(l!=='en'){document.documentElement.classList.add('i18n-pending');setTimeout(function(){document.documentElement.classList.remove('i18n-pending')},2500)}else document.documentElement.lang='en'})();
   /* Preloader only on the first visit of a session, never with reduced motion */
-  (function(){try{var s=sessionStorage.getItem('aas-booted');var r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!s&&!r)document.documentElement.classList.add('booting')}catch(e){}})();
+  (function(){try{var s=sessionStorage.getItem('aas-booted');var r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!s&&!r&&!location.hash)document.documentElement.classList.add('booting')}catch(e){}})();
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"ProfessionalService","name":"AI Automation Studio","description":"AI automation, Telegram bots, AI agents, CRM automation, document processing and system integration for businesses.","slogan":"Hand the routine to bots and AI."}

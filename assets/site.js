@@ -814,4 +814,19 @@
   const initial = qp || store.get('aas-lang') || 'ru';
   applyLang(initial, !!qp);
   document.documentElement.classList.remove('i18n-pending');
+
+  /* deep links (#menu etc.): land exactly on the section once fonts and copy have settled */
+  if (location.hash.length > 1) {
+    let target = null; try { target = document.querySelector(location.hash); } catch (e) {}
+    if (target) {
+      const land = () => { const de = document.documentElement; const prev = de.style.scrollBehavior; de.style.scrollBehavior = 'auto'; target.scrollIntoView({ block: 'start' }); de.style.scrollBehavior = prev; };
+      land();
+      let userMoved = false; const stop = () => { userMoved = true; };
+      ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+      const again = () => { if (!userMoved) land(); };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+      addEventListener('load', again, { once: true });
+      setTimeout(again, 1200);
+    }
+  }
 })();
