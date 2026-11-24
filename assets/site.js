@@ -818,6 +818,7 @@
   /* deep links (#menu etc.): land exactly on the section once fonts and copy have settled */
   if (location.hash.length > 1) {
     let target = null; try { target = document.querySelector(location.hash); } catch (e) {}
+    if (location.hash === '#menu') target = $('#mnGrid') || target;   // a shared price link opens on the cards, not the heading
     if (target) {
       const land = () => { const de = document.documentElement; const prev = de.style.scrollBehavior; de.style.scrollBehavior = 'auto'; target.scrollIntoView({ block: 'start' }); de.style.scrollBehavior = prev; };
       land();

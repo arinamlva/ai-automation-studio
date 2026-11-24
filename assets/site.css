@@ -43,6 +43,7 @@ ul,ol{padding:0;list-style:none}
 main:focus{outline:none}
 section[id]{scroll-margin-top:var(--nav-h)}
 #form{scroll-margin-top:calc(var(--nav-h) + 24px)}
+#mnGrid{scroll-margin-top:calc(var(--nav-h) + 16px)}
 
 /* ---------- type scale ---------- */
 .h-hero{font:600 clamp(40px,6.6vw,104px)/.94 var(--f-display);letter-spacing:-.035em;text-transform:uppercase}
