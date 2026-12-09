@@ -16,6 +16,8 @@
   const svgEl = (tag, attrs = {}, parent) => { const el = document.createElementNS(SVGNS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
 
   const CFG = window.SITE_CONFIG || { contacts: {}, form: {} };
+  const TG = CFG.telegram || 'https://t.me/arinamlva';
+  document.querySelectorAll('[data-tg]').forEach(a => { a.href = TG; });
   const I18N = window.I18N;
   const RMQ = matchMedia('(prefers-reduced-motion: reduce)');
   let RM = RMQ.matches;
@@ -617,14 +619,6 @@
       t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = (i + (e.key === 'ArrowRight' ? 1 : 3)) % 4; select(n, true); tabs[n].focus(); } });
     });
     run.addEventListener('click', start);
-    discuss.addEventListener('click', e => {
-      e.preventDefault();
-      const sel = $('#form select[name="topic"]'); sel.value = D().scen[cur].topic;
-      const f = sel.closest('.f'); f.classList.add('pre'); f.classList.remove('bad');
-      $('.form__status').textContent = D().ui.preselected;
-      $('#form').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
-      setTimeout(() => $('#form input[name="name"]').focus({ preventScroll: true }), RM ? 0 : 700);
-    });
     new IntersectionObserver(en => { inView = en[0].isIntersecting; if (inView && !ran) { ran = true; setTimeout(start, 400); } }, { threshold: 0.35 }).observe(root);
     addEventListener('resize', () => geometry(), { passive: true });
     langListeners.push(() => {
@@ -705,7 +699,7 @@
           <p class="mn__price">${esc(it.price)}${it.sub ? ` <span>${esc(it.sub)}</span>` : ''}</p>
           <p class="mn__art"><span class="mono">${esc(M.art)}</span> ${esc(it.art)}</p>
           <ul class="mn__list">${it.b.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-          <button class="btn btn--ghost btn--sm mn__want" type="button" data-n="${i + 1}">${esc(M.want)}${i + 1}</button>
+          <a class="btn btn--ghost btn--sm mn__want" href="${TG}" target="_blank" rel="noopener">${esc(M.want)}${i + 1}</a>
         </article>`).join('');
       const C = M.combo;
       combo.innerHTML = `
@@ -718,7 +712,7 @@
           <div class="mn-combo__buy">
             <p class="mn__price">${esc(C.price)}</p>
             <p class="mn-combo__meta mono">${esc(C.save)}<br>${esc(C.term)}</p>
-            <button class="btn btn--accent btn--sm mn__want" type="button" data-n="combo">${esc(M.wantCombo)}</button>
+            <a class="btn btn--accent btn--sm mn__want" href="${TG}" target="_blank" rel="noopener">${esc(M.wantCombo)}</a>
           </div>
         </div>`;
       terms.innerHTML = M.terms.map(g => `
@@ -730,77 +724,8 @@
       if (first) { fresh.forEach(el => revealObs.observe(el)); first = false; }
       else fresh.forEach(el => el.classList.add('in'));
     }
-    grid.parentElement.addEventListener('click', e => {
-      const b = e.target.closest('.mn__want'); if (!b) return;
-      const M = D().menu, n = b.dataset.n;
-      const f = $('#form'); const sel = f.elements.topic;
-      sel.value = 'tg-menu';
-      const fld = sel.closest('.f'); fld.classList.add('pre'); fld.classList.remove('bad');
-      f.elements.task.value = n === 'combo' ? M.taskCombo.replace('{t}', M.combo.t) : M.task.replace('{n}', n).replace('{t}', M.items[n - 1].t);
-      $('.form__status', f).textContent = M.picked;
-      f.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
-      setTimeout(() => f.elements.name.focus({ preventScroll: true }), RM ? 0 : 700);
-    });
     langListeners.push(render);
     render();
-  })();
-
-  /* ---------------------------------------------------------
-     FORM
-     --------------------------------------------------------- */
-  (function form() {
-    const f = $('#form'); if (!f) return;
-    const status = $('.form__status', f);
-    const reEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    const reTg = /^(?:@|https?:\/\/t\.me\/|t\.me\/)?[A-Za-z][A-Za-z0-9_]{4,31}$/;
-    const rules = {
-      name: v => v.trim().length >= 2,
-      contact: v => reEmail.test(v.trim()) || (/^@|t\.me\//.test(v.trim()) && reTg.test(v.trim())),
-      topic: v => !!v,
-      task: v => v.trim().length >= 8
-    };
-    function check(el) { const rule = rules[el.name]; if (!rule) return true; const ok = rule(el.value); el.closest('.f').classList.toggle('bad', !ok); el.setAttribute('aria-invalid', !ok); return ok; }
-    Object.keys(rules).forEach(n => {
-      const el = f.elements[n];
-      el.addEventListener('blur', () => { if (el.value) check(el); });
-      el.addEventListener('input', () => { if (el.closest('.f').classList.contains('bad')) check(el); });
-      el.addEventListener('change', () => { el.closest('.f').classList.remove('pre'); });
-    });
-    f.addEventListener('submit', async e => {
-      e.preventDefault();
-      const bad = Object.keys(rules).map(n => f.elements[n]).filter(el => !check(el));
-      if (bad.length) { bad[0].focus(); return; }
-      if (f.elements.website.value) { done(); return; }
-      const payload = { name: f.elements.name.value.trim(), company: f.elements.company.value.trim(), contact: f.elements.contact.value.trim(), topic: f.elements.topic.value, task: f.elements.task.value.trim(), lang: LANG, page: location.href, sentAt: new Date().toISOString() };
-      f.classList.add('is-sending'); status.textContent = D().ui.sending;
-      try {
-        const url = (CFG.form && CFG.form.endpoint) || '';
-        if (url) {
-          const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 12000);
-          const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
-          clearTimeout(to); if (!res.ok) throw new Error('HTTP ' + res.status);
-        } else {
-          await new Promise(r => setTimeout(r, 700)); // demo mode: no endpoint configured yet
-        }
-        done();
-      } catch (err) { status.textContent = D().ui.fail; }
-      finally { f.classList.remove('is-sending'); }
-    });
-    function done() {
-      f.classList.add('is-done'); status.textContent = '';
-      const ok = $('.form__ok', f); ok.setAttribute('aria-hidden', 'false');
-      const t = $('.form__okt', ok); t.tabIndex = -1; t.focus({ preventScroll: true });
-    }
-    $('.form__again', f).addEventListener('click', () => {
-      f.reset(); f.classList.remove('is-done'); $('.form__ok', f).setAttribute('aria-hidden', 'true');
-      $$('.f', f).forEach(x => x.classList.remove('bad', 'pre')); f.elements.name.focus();
-    });
-    // contacts from config
-    const c = CFG.contacts || {}; const ul = $('#contacts'); const items = [];
-    if (c.email) items.push(`<li>EMAIL: <a href="mailto:${encodeURI(c.email)}">${c.email}</a></li>`);
-    if (c.telegram) items.push(`<li>TELEGRAM: <a href="https://t.me/${encodeURIComponent(c.telegram.replace(/^@/, ''))}" target="_blank" rel="noopener">@${c.telegram.replace(/^@/, '')}</a></li>`);
-    if (c.phone) items.push(`<li>PHONE: <a href="tel:${c.phone.replace(/[^+\d]/g, '')}">${c.phone}</a></li>`);
-    if (items.length) { ul.innerHTML = items.join(''); ul.hidden = false; }
   })();
 
   /* ---------------------------------------------------------
